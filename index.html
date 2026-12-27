@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Smart Vehicle Showroom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:white}
+header{background:#020617;padding:15px;text-align:center}
+section{padding:25px;max-width:600px;margin:auto}
+input,select,button,textarea{width:100%;padding:10px;margin:6px 0;border:none;border-radius:8px;box-sizing:border-box}
+button{background:#38bdf8;color:#020617;font-weight:bold;cursor:pointer}
+button:hover{background:#0ea5e9}
+.card{background:#111827;padding:15px;border-radius:10px;margin:10px 0;display:flex;align-items:center;gap:15px;border:1px solid #1e293b}
+.card img{width:110px;height:70px;border-radius:6px;object-fit:cover;background:#1e293b}
+.hidden{display:none}
+h3{margin-top:30px;color:#38bdf8}
+a button{margin-top:5px;padding:6px 12px;font-size:13px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🚘 AI-Powered Smart Vehicle Showroom</h2>
+</header>
+
+<!-- LOGIN -->
+<section id="loginBox">
+<h3>Login</h3>
+<input id="username" placeholder="Username">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p>Demo: <b>admin / 1234</b></p>
+</section>
+
+<!-- MAIN APP -->
+<section id="app" class="hidden">
+
+<h3>AI Vehicle Recommendation</h3>
+<input id="budget" type="number" placeholder="Enter Budget (e.g. 200000)">
+<select id="fuel">
+<option>Petrol</option>
+<option>Diesel</option>
+</select>
+<button onclick="recommend()">Get Recommendation</button>
+<div id="result"></div>
+
+<h3>Vehicle Booking</h3>
+<input id="name" placeholder="Customer Name">
+<input id="vehicle" placeholder="Vehicle Name">
+<textarea id="address" placeholder="Delivery Address"></textarea>
+<select id="delivery">
+<option>Home Delivery</option>
+<option>Showroom Pickup</option>
+</select>
+<button onclick="book()">Book / Buy Now</button>
+
+<h3>EMI Calculator</h3>
+<input id="emiPrice" type="number" placeholder="Vehicle Price">
+<input id="emiYears" type="number" placeholder="Loan Years">
+<button onclick="calculateEMI()">Calculate EMI</button>
+<div id="emiResult"></div>
+
+<h3>Search Vehicles</h3>
+<input id="searchName" placeholder="Vehicle Name">
+<input id="maxPrice" type="number" placeholder="Max Price">
+<select id="filterFuel">
+<option value="">All Fuel</option>
+<option>Petrol</option>
+<option>Diesel</option>
+</select>
+<button onclick="filterVehicles()">Search</button>
+
+<h3>Available Vehicles</h3>
+<div id="vehicleList"></div>
+
+<h3>Booking History</h3>
+<div id="list"></div>
+
+<button onclick="logout()" style="background:#ef4444;color:white;margin-top:20px">Logout</button>
+</section>
+
+<script>
+const USER={username:"admin",password:"1234"};
+
+const vehicles=[
+  {name:"Honda Shine",price:80000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://honda2wheelersindia.com"},
+  {name:"Royal Enfield Classic 350",price:195000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://royalenfield.com"},
+  {name:"TVS Apache RTR 160",price:120000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://tvsmotor.com"},
+  {name:"Bajaj Pulsar 150",price:110000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://bajajauto.com"},
+  {name:"Maruti Swift",price:750000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://marutisuzuki.com"},
+  {name:"Hyundai Creta",price:1200000,fuel:"Diesel",img:"https://unsplash.com",buyLink:"https://hyundai.com"},
+  {name:"Tata Nexon",price:900000,fuel:"Diesel",img:"https://unsplash.com",buyLink:"https://tatamotors.com"},
+  {name:"Kia Seltos",price:1100000,fuel:"Petrol",img:"https://unsplash.com",buyLink:"https://kia.com"},
+  {name:"Mahindra Thar",price:1500000,fuel:"Diesel",img:"https://unsplash.com",buyLink:"https://mahindra.com"}
+];
+
+function login(){
+  if(username.value==="admin" && password.value==="1234"){
+    loginBox.style.display="none";
+    app.style.display="block";
+    loadVehicleList();
+    loadBookings();
+  } else alert("Invalid Login");
+}
+
+function logout(){ location.reload(); }
+
+function recommend(){
+  const b=+budget.value;
+  const f=fuel.value;
+  const v=vehicles.filter(x=>x.price<=b && x.fuel===f).pop();
+  result.innerHTML=v?
+  `<div class="card"><img src="${v.img}" alt="${v.name}"><div><b>${v.name}</b><br>₹${v.price.toLocaleString()}<br><a href="${v.buyLink}" target="_blank"><button>Buy Now</button></a></div></div>`:
+  `<div class="card">No vehicle found in this budget</div>`;
+  if(v){ vehicle.value=v.name; emiPrice.value=v.price; }
+}
+
+function book(){
+  if(!name.value||!vehicle.value||!address.value) return alert("Fill all fields");
+  let data=JSON.parse(localStorage.getItem("bookings")||"[]");
+  const v=vehicles.find(x=>x.name.toLowerCase()===vehicle.value.toLowerCase())||{name:vehicle.value,price:0,img:"https://unsplash.com",buyLink:"#"};
+  data.push({...v,customer:name.value,address:address.value,delivery:delivery.value});
+  localStorage.setItem("bookings",JSON.stringify(data));
+  alert("Booking saved!");
+  loadBookings();
+}
+
+function loadBookings(){
+  list.innerHTML="";
+  JSON.parse(localStorage.getItem("bookings")||"[]").forEach((b,i)=>{
+    list.innerHTML+=`<div class="card">
+    <img src="${b.img}" alt="${b.name}">
+    <div style="flex:1"><b>${b.customer}</b> - ${b.name}<br>₹${Number(b.price).toLocaleString()}<br>${b.delivery}<br>
+    <a href="${b.buyLink}" target="_blank"><button>Buy Now</button></a>
+    </div>
+    <button onclick="deleteBooking(${i})" style="width:auto;background:#ef4444;color:white">X</button>
+    </div>`;
+  });
+}
+
+function deleteBooking(i){
+  let d=JSON.parse(localStorage.getItem("bookings"));
+  d.splice(i,1);
+  localStorage.setItem("bookings",JSON.stringify(d));
+  loadBookings();
+}
+
+function calculateEMI(){
+  const p=+emiPrice.value,y=+emiYears.value;
+  if(!p || !y) return alert("Enter price and years");
+  const r=10/(12*100),n=y*12;
+  emiResult.innerHTML=`<div class="card">Monthly EMI: <b>₹${((p*r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1)).toFixed(2)}</b></div>`;
+}
+
+function loadVehicleList(){ filterVehicles(); }
+
+function filterVehicles(){
+  vehicleList.innerHTML="";
+  vehicles.filter(v=>
+    (!searchName.value||v.name.toLowerCase().includes(searchName.value.toLowerCase())) &&
+    (!maxPrice.value||v.price<=maxPrice.value) &&
+    (!filterFuel.value||v.fuel===filterFuel.value)
+  ).forEach(v=>{
+    vehicleList.innerHTML+=`<div class="card"><img src="${v.img}" alt="${v.name}">
+    <div><b>${v.name}</b><br>₹${v.price.toLocaleString()} - ${v.fuel}<br>
+    <a href="${v.buyLink}" target="_blank"><button>Buy Now</button></a></div></div>`;
+  });
+}
+</script>
+
+</body>
+</html>
